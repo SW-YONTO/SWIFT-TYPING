@@ -2,7 +2,8 @@ import React, { useMemo } from 'react';
 import { useTheme } from '../contexts/ThemeContext';
 
 const ThemedKeyboard = React.memo(({ activeKey }) => {
-  const { theme } = useTheme();
+  const { theme, themeKey } = useTheme();
+  const isChristmas = themeKey === 'christmas';
 
   // Safely get theme colors with fallbacks - memoized
   const themeColors = useMemo(() => ({
@@ -17,6 +18,14 @@ const ThemedKeyboard = React.memo(({ activeKey }) => {
     const isActive = keyId === activeKey;
     
     if (isActive) {
+      if (isChristmas) {
+        return {
+          fill: '#dc2626',
+          stroke: '#fbbf24',
+          strokeWidth: 2.5,
+          style: { filter: 'drop-shadow(0 0 6px rgba(251, 191, 36, 0.65))' }
+        };
+      }
       return {
         fill: primaryColor,
         stroke: primaryColor,
@@ -24,6 +33,14 @@ const ThemedKeyboard = React.memo(({ activeKey }) => {
       };
     }
     
+    if (isChristmas) {
+      return {
+        fill: '#0f292b',
+        stroke: '#255754',
+        strokeWidth: 1.1
+      };
+    }
+
     return {
       fill: isDark ? '#1a1a1a' : '#ffffff',
       stroke: isDark ? '#444444' : '#cccccc',
@@ -31,7 +48,7 @@ const ThemedKeyboard = React.memo(({ activeKey }) => {
     };
   };
 
-  const textColor = isDark ? '#e0e0e0' : '#333333';
+  const textColor = isChristmas ? '#e6f2f6' : (isDark ? '#e0e0e0' : '#333333');
   const activeTextColor = '#ffffff';
 
   return (

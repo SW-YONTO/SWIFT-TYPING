@@ -390,7 +390,7 @@ function App() {
               currentTheme={userSettings?.theme || 'blue'}
             />
 
-            <main className="min-h-screen pt-4">
+            <main className="min-h-screen pt-4 relative z-10">
               <Suspense fallback={<PageLoader />}>
                 <Routes>
                   <Route path="/" element={<Navigate to="/lessons" />} />

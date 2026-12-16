@@ -17,7 +17,7 @@ const Navigation = ({ currentUser, onLogout, onThemeChange }) => {
   const userButtonRef = useRef(null);
 
   // Get theme items for keyboard navigation
-  const coreKeys = ['blue', 'green', 'orange', 'darkBlue', 'darkGreen', 'darkPurple'];
+  const coreKeys = ['blue', 'green', 'orange', 'darkBlue', 'darkGreen', 'darkPurple', 'christmas'];
   const lightThemes = Object.entries(themes).filter(([key, t]) => t.mode === 'light' && coreKeys.includes(key));
   const darkThemes = Object.entries(themes).filter(([key, t]) => t.mode === 'dark' && coreKeys.includes(key));
   const allThemes = [...lightThemes, ...darkThemes];
@@ -110,7 +110,13 @@ const Navigation = ({ currentUser, onLogout, onThemeChange }) => {
 
 
   return (
-    <nav className={`${themeKey === 'iyami' ? 'bg-[#282828]/80 backdrop-blur-md border-b border-[#3d3d3d]/80' : `${theme.navbar} ${theme.navBorder} border-b`} shadow-lg sticky top-0 z-50`}>
+    <nav className={`${
+      themeKey === 'iyami'
+        ? 'bg-[#282828]/80 backdrop-blur-md border-b border-[#3d3d3d]/80'
+        : themeKey === 'christmas'
+          ? 'bg-[#091824]/95 backdrop-blur-md border-b border-amber-400/25 shadow-[0_6px_24px_rgba(0,0,0,0.45)]'
+          : `${theme.navbar} ${theme.navBorder} border-b`
+    } shadow-lg sticky top-0 z-50`}>
       <div className="max-w-7xl mx-auto px-4">
         <div className="flex justify-between items-center h-14">
           {/* Logo */}

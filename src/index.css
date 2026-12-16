@@ -16,6 +16,58 @@
   color: #000000 !important;
 }
 
+/* Dark Winter Night Christmas theme overrides for crisp typing contrast & accessibility */
+[data-theme="christmas"] .dark-mode .letter.letter-untyped {
+  color: #8ba4b4;
+  opacity: 0.78;
+}
+
+[data-theme="christmas"] .letter.letter-correct {
+  color: #34d399;
+}
+
+[data-theme="christmas"] .letter.letter-incorrect,
+[data-theme="christmas"] .letter.letter-extra {
+  color: #fb7185;
+  text-decoration: underline;
+  text-decoration-color: rgba(251, 113, 133, 0.55);
+  text-underline-offset: 3px;
+}
+
+[data-theme="christmas"] .letter .caret,
+[data-theme="christmas"] .caret-after-word {
+  background-color: #fbbf24;
+  box-shadow: 0 0 8px rgba(251, 191, 36, 0.6);
+}
+
+[data-theme="christmas"] :focus-visible {
+  outline: 2px solid #fbbf24;
+  outline-offset: 2px;
+}
+
+[data-theme="christmas"] ::-webkit-scrollbar-track {
+  background-color: #07131e;
+}
+
+[data-theme="christmas"] ::-webkit-scrollbar-thumb {
+  background-color: #16403c;
+  border: 1px solid rgba(251, 191, 36, 0.2);
+}
+
+[data-theme="christmas"] ::-webkit-scrollbar-thumb:hover {
+  background-color: #1e544f;
+}
+
+/* Reveal Winter Night parallax background (Santa, pine forest, decorated tree) behind page wrappers */
+[data-theme="christmas"] main .bg-\[\#07131e\] {
+  background-color: transparent !important;
+}
+
+[data-theme="christmas"] main .bg-\[\#0d2224\] {
+  background-color: rgba(13, 34, 36, 0.88);
+  backdrop-filter: blur(4px);
+}
+
 
 /* Base styles for the typing application */
 * {

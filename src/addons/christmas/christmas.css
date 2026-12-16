@@ -1,18 +1,18 @@
-/* Frosty Christmas Theme & Visual Addon Styles */
+/* Winter Night Christmas Theme & Visual Addon Styles */
 
 @keyframes xmas-snowfall {
   0% {
-    transform: translate3d(0, -10vh, 0) rotate(0deg);
+    transform: translate3d(0, -8vh, 0);
     opacity: 0;
   }
-  10% {
-    opacity: 0.85;
+  12% {
+    opacity: var(--flake-opacity, 0.4);
   }
-  90% {
-    opacity: 0.75;
+  88% {
+    opacity: var(--flake-opacity, 0.4);
   }
   100% {
-    transform: translate3d(28px, 108vh, 0) rotate(360deg);
+    transform: translate3d(var(--flake-drift, 24px), 106vh, 0);
     opacity: 0;
   }
 }
@@ -28,12 +28,39 @@
   }
 }
 
-@keyframes xmas-watermark-spin {
-  from {
-    transform: rotate(0deg);
+@keyframes xmas-santa-ltr {
+  0% {
+    transform: translate3d(-420px, 8px, 0);
+    opacity: 0;
   }
-  to {
-    transform: rotate(360deg);
+  5% {
+    opacity: 0.92;
+  }
+  25% {
+    transform: translate3d(24vw, -8px, 0);
+  }
+  50% {
+    transform: translate3d(52vw, 4px, 0);
+    opacity: 0.95;
+  }
+  75% {
+    transform: translate3d(80vw, -7px, 0);
+  }
+  95% {
+    opacity: 0.92;
+  }
+  100% {
+    transform: translate3d(calc(100vw + 420px), 6px, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes xmas-parallax-drift {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
   }
 }
 
@@ -45,6 +72,49 @@
   100% {
     opacity: 1;
     transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes xmas-gift-pop {
+  0% {
+    transform: scale(0.75) translateY(8px);
+    opacity: 0;
+  }
+  45% {
+    transform: scale(1.12) translateY(-4px);
+    opacity: 1;
+  }
+  70% {
+    transform: scale(0.96) translateY(1px);
+  }
+  100% {
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes xmas-lid-open {
+  0% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-7px) rotate(-10deg);
+  }
+  100% {
+    transform: translateY(-4px) rotate(-6deg);
+  }
+}
+
+@keyframes xmas-confetti-burst {
+  0% {
+    transform: translate(0, 0) scale(0.4) rotate(0deg);
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--tx, 18px), var(--ty, -22px)) scale(1) rotate(var(--rot, 45deg));
+    opacity: 0;
   }
 }
 
@@ -61,19 +131,48 @@
   animation-iteration-count: infinite;
 }
 
-.xmas-watermark-spin {
-  animation: xmas-watermark-spin 120s linear infinite;
+.xmas-santa-glide {
+  animation: xmas-santa-ltr 30s linear infinite;
+  animation-delay: -7s;
+  will-change: transform, opacity;
+}
+
+.xmas-parallax-far {
+  animation: xmas-parallax-drift 95s linear infinite;
+  will-change: transform;
+}
+
+.xmas-parallax-near {
+  animation: xmas-parallax-drift 58s linear infinite;
+  will-change: transform;
 }
 
 .xmas-banner-animate {
   animation: xmas-banner-in 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+.xmas-gift-pop {
+  animation: xmas-gift-pop 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.xmas-gift-lid {
+  transform-origin: left bottom;
+  animation: xmas-lid-open 0.6s 0.12s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.xmas-confetti-piece {
+  animation: xmas-confetti-burst 1.1s 0.15s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .xmas-snowflake,
   .xmas-bulb,
-  .xmas-watermark-spin {
+  .xmas-santa-glide,
+  .xmas-parallax-far,
+  .xmas-parallax-near,
+  .xmas-gift-pop,
+  .xmas-gift-lid,
+  .xmas-confetti-piece {
     animation: none !important;
   }
 }
-

@@ -34,7 +34,9 @@ import {
   WifiOff,
   Award,
   Sun,
-  Moon
+  Moon,
+  TreePine,
+  Sparkles
 } from 'lucide-react';
 import { progressManager, themes, userManager, streakManager, dataManager } from '../utils/storage';
 import { useTheme } from '../contexts/ThemeContext';
@@ -47,6 +49,7 @@ import { achievementManager } from '../utils/achievements';
 
 import { compressImageToBase64 } from '../utils/image';
 import packageJson from '../../package.json';
+import { HeroPineCorners } from '../addons/christmas';
 
 // Available avatars (14 default avatars)
 const AVATARS = Array.from({ length: 14 }, (_, i) => `avatar${i + 1}.png`);
@@ -323,6 +326,7 @@ const Settings = ({ currentUser, settings = {}, onSettingsChange, onUserUpdate }
     changeFontFamily,
     isDarkMode
   } = useTheme();
+  const isChristmas = themeKey === 'christmas';
 
   useEffect(() => {
     const cur = settings && typeof settings === 'object' ? settings : {};
@@ -435,9 +439,19 @@ const Settings = ({ currentUser, settings = {}, onSettingsChange, onUserUpdate }
     <div className={`min-h-screen ${theme.background} py-8`}>
       <div className="max-w-7xl mx-auto px-4">
         {/* Header */}
-        <div className="text-center mb-12">
-          <div className="flex items-center justify-center gap-3 mb-4">
-            <div className={`p-3 ${theme.primary} rounded-2xl shadow-lg`}>
+        <div className={isChristmas
+          ? 'relative text-center mb-10 px-6 py-8 rounded-2xl bg-[#091824]/65 backdrop-blur-[2px] border border-amber-400/30 shadow-xl overflow-hidden'
+          : 'text-center mb-12'
+        }>
+          {isChristmas && <HeroPineCorners />}
+          {isChristmas && (
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#b91c1c] border border-amber-400/45 text-amber-200 text-xs font-semibold mb-3">
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>Christmas Winter Night</span>
+            </div>
+          )}
+          <div className="flex items-center justify-center gap-3 mb-3">
+            <div className={`p-3 ${theme.primary} ${isChristmas ? 'border border-amber-400/40' : ''} rounded-2xl shadow-lg`}>
               <SettingsIcon className="w-8 h-8 text-white" />
             </div>
             <h1 className={`text-4xl font-bold ${theme.text}`}>Settings</h1>
@@ -450,7 +464,7 @@ const Settings = ({ currentUser, settings = {}, onSettingsChange, onUserUpdate }
           <div className="lg:col-span-3 space-y-8">
             
             {/* User Profile Section */}
-            <div className={`${theme.cardBg} rounded-2xl shadow-lg border ${theme.border} p-8`}>
+            <div className={`${theme.cardBg} rounded-2xl shadow-lg border ${isChristmas ? 'border-amber-400/25' : theme.border} p-8`}>
               <div className="flex items-center gap-3 mb-6">
                 <div className={`p-2 ${theme.primary} rounded-lg`}>
                   <User className="w-5 h-5 text-white" />
@@ -653,40 +667,22 @@ const Settings = ({ currentUser, settings = {}, onSettingsChange, onUserUpdate }
                       <Sun className="w-4 h-4 text-amber-500" /> Light Themes
                     </h3>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                      {Object.entries(themes).filter(([, themeData]) => themeData.mode === 'light').map(([key, themeData]) => {
-                        const isChristmas = key === 'christmas';
-                        const isSelected = themeKey === key;
-                        return (
-                          <div
-                            key={key}
-                            className={`relative p-3 rounded-xl border-2 cursor-pointer transition-all duration-300 hover:scale-105 ${
-                              isSelected
-                                ? isChristmas
-                                  ? 'bg-gradient-to-br from-red-50 to-emerald-50 border-red-500 shadow-[0_0_18px_rgba(220,38,38,0.28)] text-slate-900 ring-2 ring-emerald-500/50'
-                                  : `${theme.primary} border-transparent shadow-lg text-white`
-                                : isChristmas
-                                  ? 'bg-white border-red-300/80 hover:border-red-400 shadow-[0_0_10px_rgba(220,38,38,0.12)] text-slate-900'
-                                  : `${theme.inputBg} ${theme.border} hover:${theme.border} ${theme.text}`
-                            }`}
-                            onClick={() => handleSettingChange('theme', key)}
-                          >
-                            {isChristmas && (
-                              <span className="absolute -top-2.5 right-2 px-2 py-0.5 rounded-full bg-gradient-to-r from-red-600 to-emerald-600 text-white font-black text-[9px] shadow-sm tracking-wider uppercase">
-                                Festive ❄️
-                              </span>
-                            )}
-                            <div className={`w-full h-6 rounded-md mb-2 shadow-sm ${
-                              isChristmas ? 'bg-gradient-to-r from-red-600 via-emerald-600 to-sky-400' : themeData.primary
-                            }`}></div>
-                            <div className="text-center">
-                              <div className="text-xs font-semibold flex items-center justify-center gap-1">
-                                {isChristmas && <span>🎄</span>}
-                                <span>{themeData.name}</span>
-                              </div>
-                            </div>
+                      {Object.entries(themes).filter(([, themeData]) => themeData.mode === 'light').map(([key, themeData]) => (
+                        <div
+                          key={key}
+                          className={`p-3 rounded-lg border-2 cursor-pointer transition-all hover:scale-105 ${
+                            themeKey === key
+                              ? `${theme.primary} border-transparent shadow-lg text-white`
+                              : `${theme.inputBg} ${theme.border} hover:${theme.border} ${theme.text}`
+                          }`}
+                          onClick={() => handleSettingChange('theme', key)}
+                        >
+                          <div className={`w-full h-6 rounded-md mb-2 ${themeData.primary} shadow-sm`}></div>
+                          <div className="text-center">
+                            <div className="text-xs font-medium">{themeData.name}</div>
                           </div>
-                        );
-                      })}
+                        </div>
+                      ))}
                     </div>
                   </div>
 
@@ -697,20 +693,38 @@ const Settings = ({ currentUser, settings = {}, onSettingsChange, onUserUpdate }
                     </h3>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                       {Object.entries(themes).filter(([, themeData]) => themeData.mode === 'dark').map(([key, themeData]) => {
+                        const isChristmasCard = key === 'christmas';
                         const isSelected = themeKey === key;
                         return (
                           <div
                             key={key}
                             className={`relative p-3 rounded-xl border-2 cursor-pointer transition-all duration-300 hover:scale-105 ${
                               isSelected
-                                ? `${theme.primary} border-transparent shadow-lg text-white`
-                                : `${theme.inputBg} ${theme.border} hover:${theme.border} ${theme.text}`
+                                ? isChristmasCard
+                                  ? 'bg-[#0d2224] border-amber-400 shadow-[0_0_18px_rgba(251,191,36,0.3)] text-[#f0f7fa] ring-2 ring-amber-400/45'
+                                  : `${theme.primary} border-transparent shadow-lg text-white`
+                                : isChristmasCard
+                                  ? 'bg-[#091824] border-emerald-600/60 hover:border-amber-400/70 text-[#f0f7fa]'
+                                  : `${theme.inputBg} ${theme.border} hover:${theme.border} ${theme.text}`
                             }`}
                             onClick={() => handleSettingChange('theme', key)}
                           >
-                            <div className={`w-full h-6 rounded-md mb-2 shadow-sm ${themeData.primary}`}></div>
+                            {isChristmasCard && (
+                              <span className="absolute -top-2.5 right-2 px-2 py-0.5 rounded-full bg-[#b91c1c] border border-amber-400/50 text-amber-200 font-bold text-[9px] shadow-sm tracking-wider uppercase">
+                                Christmas
+                              </span>
+                            )}
+                            {isChristmasCard ? (
+                              <div className="w-full h-6 rounded-md mb-2 shadow-sm flex overflow-hidden border border-amber-400/40">
+                                <div className="w-1/2 h-full bg-[#b91c1c]" />
+                                <div className="w-1/2 h-full bg-[#15803d]" />
+                              </div>
+                            ) : (
+                              <div className={`w-full h-6 rounded-md mb-2 shadow-sm ${themeData.primary}`}></div>
+                            )}
                             <div className="text-center">
-                              <div className="text-xs font-semibold flex items-center justify-center gap-1">
+                              <div className="text-xs font-semibold flex items-center justify-center gap-1.5">
+                                {isChristmasCard && <TreePine className="w-3.5 h-3.5 text-emerald-400" />}
                                 <span>{themeData.name}</span>
                               </div>
                             </div>
@@ -1401,10 +1415,10 @@ const Settings = ({ currentUser, settings = {}, onSettingsChange, onUserUpdate }
             </div>
             
             {/* Achievements Card */}
-            <div className={`${theme.cardBg} rounded-2xl shadow-lg border ${theme.border} p-6`}>
+            <div className={`${theme.cardBg} rounded-2xl shadow-lg border ${isChristmas ? 'border-amber-400/25' : theme.border} p-6`}>
               <div className="flex items-center gap-3 mb-6">
-                <div className={`p-2 ${theme.mode === 'dark' ? 'bg-amber-900/40' : 'bg-amber-100'} rounded-lg`}>
-                  <Trophy className={`w-5 h-5 ${theme.mode === 'dark' ? 'text-amber-400' : 'text-amber-500'}`} />
+                <div className={`p-2 ${isChristmas ? 'bg-[#b91c1c] border border-amber-400/40' : (theme.mode === 'dark' ? 'bg-amber-900/40' : 'bg-amber-100')} rounded-lg`}>
+                  <Trophy className={`w-5 h-5 ${isChristmas ? 'text-amber-300' : (theme.mode === 'dark' ? 'text-amber-400' : 'text-amber-500')}`} />
                 </div>
                 <h2 className={`text-xl font-semibold ${theme.text}`}>Achievements</h2>
               </div>
@@ -1460,20 +1474,24 @@ const Settings = ({ currentUser, settings = {}, onSettingsChange, onUserUpdate }
               {/* View Achievements Button */}
               <button
                 onClick={() => setShowAchievements(true)}
-                className={`w-full mt-6 flex items-center justify-center gap-2 bg-amber-500 hover:bg-amber-400 text-white font-semibold px-4 py-3 rounded-xl transition-all duration-200 hover:scale-[1.02] shadow-lg shadow-amber-500/30`}
+                className={`w-full mt-6 flex items-center justify-center gap-2 ${
+                  isChristmas
+                    ? 'bg-[#b91c1c] hover:bg-[#dc2626] border border-amber-400/40 shadow-lg'
+                    : 'bg-amber-500 hover:bg-amber-400 shadow-lg shadow-amber-500/30'
+                } text-white font-semibold px-4 py-3 rounded-xl transition-all duration-200 hover:scale-[1.02]`}
               >
-                <Trophy className="w-5 h-5 text-white" />
+                <Trophy className="w-5 h-5 text-amber-200" />
                 <span className="font-bold">View Achievements</span>
-                <Star className="w-4 h-4 text-white" />
+                <Star className="w-4 h-4 text-amber-200" />
               </button>
             </div>
           </div>
 
           {/* Daily Streak Card */}
-          <div className={`${theme.cardBg} rounded-2xl p-6 border ${theme.border} shadow-lg`}>
+          <div className={`${theme.cardBg} rounded-2xl p-6 border ${isChristmas ? 'border-amber-400/25' : theme.border} shadow-lg`}>
             <div className="flex items-center gap-3 mb-6">
-              <div className={`p-3 ${theme.mode === 'dark' ? 'bg-orange-900/40' : 'bg-orange-100'} rounded-xl`}>
-                <Flame className={`w-6 h-6 ${theme.mode === 'dark' ? 'text-orange-400' : 'text-orange-500'}`} />
+              <div className={`p-3 ${isChristmas ? 'bg-[#15803d] border border-amber-400/40' : (theme.mode === 'dark' ? 'bg-orange-900/40' : 'bg-orange-100')} rounded-xl`}>
+                <Flame className={`w-6 h-6 ${isChristmas ? 'text-amber-300' : (theme.mode === 'dark' ? 'text-orange-400' : 'text-orange-500')}`} />
               </div>
               <div>
                 <h3 className={`font-semibold ${theme.text}`}>Daily Streak</h3>
@@ -1525,10 +1543,10 @@ const Settings = ({ currentUser, settings = {}, onSettingsChange, onUserUpdate }
           </div>
 
           {/* Application Info Card */}
-          <div className={`${theme.cardBg} rounded-2xl p-6 border ${theme.border} shadow-lg`}>
+          <div className={`${theme.cardBg} rounded-2xl p-6 border ${isChristmas ? 'border-amber-400/25' : theme.border} shadow-lg`}>
             <div className="flex items-center gap-3 mb-6">
-              <div className={`p-3 ${theme.mode === 'dark' ? 'bg-blue-900/40' : 'bg-blue-100'} rounded-xl`}>
-                <Monitor className={`w-6 h-6 ${theme.mode === 'dark' ? 'text-blue-400' : 'text-blue-500'}`} />
+              <div className={`p-3 ${isChristmas ? 'bg-[#123031] border border-amber-400/40' : (theme.mode === 'dark' ? 'bg-blue-900/40' : 'bg-blue-100')} rounded-xl`}>
+                <Monitor className={`w-6 h-6 ${isChristmas ? 'text-amber-300' : (theme.mode === 'dark' ? 'text-blue-400' : 'text-blue-500')}`} />
               </div>
               <div>
                 <h3 className={`font-semibold ${theme.text}`}>Application Info</h3>
@@ -1670,10 +1688,10 @@ const Settings = ({ currentUser, settings = {}, onSettingsChange, onUserUpdate }
           </div>
 
           {/* Data Backup Card */}
-          <div className={`${theme.cardBg} rounded-2xl p-6 border ${theme.border} shadow-lg`}>
+          <div className={`${theme.cardBg} rounded-2xl p-6 border ${isChristmas ? 'border-amber-400/25' : theme.border} shadow-lg`}>
             <div className="flex items-center gap-3 mb-6">
-              <div className={`p-3 ${theme.mode === 'dark' ? 'bg-cyan-900/40' : 'bg-cyan-100'} rounded-xl`}>
-                <Download className={`w-6 h-6 ${theme.mode === 'dark' ? 'text-cyan-400' : 'text-cyan-500'}`} />
+              <div className={`p-3 ${isChristmas ? 'bg-[#15803d] border border-amber-400/40' : (theme.mode === 'dark' ? 'bg-cyan-900/40' : 'bg-cyan-100')} rounded-xl`}>
+                <Download className={`w-6 h-6 ${isChristmas ? 'text-amber-300' : (theme.mode === 'dark' ? 'text-cyan-400' : 'text-cyan-500')}`} />
               </div>
               <div>
                 <h3 className={`font-semibold ${theme.text}`}>Data Backup</h3>

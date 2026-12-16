@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { X, Palette } from 'lucide-react';
+import { X, Palette, Gift } from 'lucide-react';
 import { useTheme } from '../../contexts/ThemeContext';
 import { soundEffects } from '../../utils/soundEffects';
 
@@ -9,7 +9,6 @@ export const ChristmasBanner = ({ currentUser, onThemeChange }) => {
   const { themeKey, changeTheme } = useTheme();
   const [visible, setVisible] = useState(false);
 
-  // Per-account announcement key so every user (and users updating to v3.26.12) sees it once
   const userSuffix = currentUser?.id || 'guest';
   const accountKey = `swift_christmas_3_26_12_announced_${userSuffix}`;
   const versionSeenKey = `swift_last_seen_version_${userSuffix}`;
@@ -43,7 +42,6 @@ export const ChristmasBanner = ({ currentUser, onThemeChange }) => {
     }
   }, [accountKey, versionSeenKey]);
 
-  // Auto-dismiss after 15s so it never lingers if ignored
   useEffect(() => {
     if (!visible) return;
     const autoDismiss = setTimeout(() => {
@@ -65,24 +63,24 @@ export const ChristmasBanner = ({ currentUser, onThemeChange }) => {
 
   return (
     <div className="fixed bottom-6 right-6 z-50 max-w-sm sm:max-w-md w-[calc(100%-3rem)] sm:w-auto xmas-banner-animate pointer-events-auto select-none">
-      <div className="flex items-center gap-3.5 px-4 py-3 rounded-2xl bg-white/95 text-slate-900 border-2 border-red-300 shadow-[0_12px_36px_rgba(220,38,38,0.22)] backdrop-blur-md">
-        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-red-50 to-emerald-50 border border-red-200 flex items-center justify-center text-xl shrink-0">
-          🎄
+      <div className="flex items-center gap-3.5 px-4 py-3 rounded-2xl bg-[#0d2224]/95 text-[#f0f7fa] border border-amber-400/50 shadow-[0_12px_36px_rgba(0,0,0,0.55)] backdrop-blur-md">
+        <div className="w-10 h-10 rounded-xl bg-[#123031] border border-amber-400/40 flex items-center justify-center shrink-0">
+          <Gift className="w-5 h-5 text-amber-300" />
         </div>
         <div className="pr-1">
           <div className="flex items-center gap-1.5 mb-0.5">
-            <strong className="text-red-600 font-bold text-xs uppercase tracking-wider">New in v{CURRENT_RELEASE_VERSION}!</strong>
-            <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold">Festive</span>
+            <strong className="text-amber-300 font-bold text-xs uppercase tracking-wider">New in v{CURRENT_RELEASE_VERSION}</strong>
+            <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-[#b91c1c] text-amber-200 border border-amber-400/40 font-semibold">Christmas</span>
           </div>
-          <p className="text-xs text-slate-600 leading-snug">
-            Try the new Frosty Christmas Theme with snowfall &amp; garland lights.
+          <p className="text-xs text-[#b8d0dc] leading-snug">
+            Try the new Winter Night Christmas Theme with snowfall &amp; warm lights.
           </p>
         </div>
 
         <div className="flex items-center gap-1.5 ml-auto shrink-0">
           <button
             onClick={handleApplyTheme}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-red-600 to-emerald-700 hover:from-red-500 hover:to-emerald-600 text-white font-bold text-xs transition-transform active:scale-95 shadow-md cursor-pointer"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#b91c1c] hover:bg-[#dc2626] text-white font-bold text-xs border border-amber-400/40 transition-transform active:scale-95 shadow-md cursor-pointer"
           >
             <Palette className="w-3.5 h-3.5" />
             <span>Try Theme</span>
@@ -91,7 +89,7 @@ export const ChristmasBanner = ({ currentUser, onThemeChange }) => {
           <button
             onClick={handleDismiss}
             aria-label="Dismiss Christmas theme announcement"
-            className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-700 transition-colors cursor-pointer"
+            className="p-1.5 rounded-lg hover:bg-white/10 text-slate-400 hover:text-white transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -100,4 +98,3 @@ export const ChristmasBanner = ({ currentUser, onThemeChange }) => {
     </div>
   );
 };
-

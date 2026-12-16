@@ -143,7 +143,7 @@ const UpdateToast = () => {
     iconComponent = <RefreshCw className="w-5 h-5 text-blue-500 animate-spin" />;
   } else if (status === 'available') {
     title = 'New Update Available!';
-    message = `Version v${versionInfo?.version || ''} is ready — try the new Frosty Christmas Theme! 🎄`;
+    message = `Version v${versionInfo?.version || ''} is ready — try the new Winter Night Christmas Theme!`;
     iconComponent = <Sparkles className="w-5 h-5 text-amber-500" />;
   } else if (status === 'downloading') {
     title = 'Downloading Update...';
@@ -151,7 +151,7 @@ const UpdateToast = () => {
     iconComponent = <RefreshCw className="w-5 h-5 text-purple-500 animate-spin" />;
   } else if (status === 'downloaded') {
     title = 'Ready to Install!';
-    message = `Version v${versionInfo?.version || ''} downloaded. Restart to try the new Frosty Christmas Theme! 🎄`;
+    message = `Version v${versionInfo?.version || ''} downloaded. Restart to try the new Winter Night Christmas Theme!`;
     iconComponent = <Sparkles className="w-5 h-5 text-green-500" />;
   } else if (status === 'error') {
     title = 'Update Verification Failed';

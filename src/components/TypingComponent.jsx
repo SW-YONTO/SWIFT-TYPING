@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { Clock, RotateCcw, Play, Pause, Target, Zap, Eye, EyeOff, Settings, Award, TrendingUp, Trophy, Volume2, VolumeX, ArrowBigUp } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import ThemedKeyboard from './ThemedKeyboard';
+import { ChristmasRibbonBar } from '../addons/christmas';
 import SingleHandDisplay from './SingleHandDisplay';
 import CustomizeModal from './CustomizeModal';
 import { calculateWPM, calculateGrossWPM, calculateWordsTyped, calculateAccuracy, formatTime, streakManager } from '../utils/storage';
@@ -364,7 +365,8 @@ const TypingComponent = ({
   lessonContent = null, // Raw content of current lesson (for Try Again)
   lessonNextId = null,  // ID of next lesson (for Next Lesson button)
 }) => {
-  const { theme, fontSize, fontFamily, changeFontSize } = useTheme();
+  const { theme, themeKey, fontSize, fontFamily, changeFontSize } = useTheme();
+  const isChristmas = themeKey === 'christmas';
   const navigate = useNavigate();
   const [currentIndex, setCurrentIndex] = useState(0);
   const [userInput, setUserInput] = useState('');
@@ -971,9 +973,13 @@ const TypingComponent = ({
             
             <button
               onClick={() => setFocusMode(!focusMode)}
-              className={`flex items-center gap-2 ${theme.accent} text-white px-4 py-2 rounded-lg text-sm ${theme.accentHover} transition-all duration-200 hover:scale-105 hover:shadow-lg transform active:scale-95`}
+              className={`flex items-center gap-2 ${
+                isChristmas
+                  ? 'bg-[#123031] hover:bg-[#194041] border border-amber-400/40 text-amber-300'
+                  : `${theme.accent} ${theme.accentHover} text-white`
+              } px-4 py-2 rounded-lg text-sm transition-all duration-200 hover:scale-105 hover:shadow-lg transform active:scale-95`}
             >
-              {focusMode ? <EyeOff className="w-4 h-4 text-white" /> : <Eye className="w-4 h-4 text-white" />}
+              {focusMode ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               <span className="hidden sm:inline">{focusMode ? 'Exit Focus' : 'Focus'}</span>
             </button>
             
@@ -1000,21 +1006,25 @@ const TypingComponent = ({
         <div className="mb-6">
           <div className="flex justify-between items-center mb-2">
             <span className={`text-sm ${theme.textSecondary} font-medium`}>Progress</span>
-            <span className={`text-sm ${theme.text} font-semibold`}>{Math.round(progress)}%</span>
+            <span className={`text-sm ${isChristmas ? 'text-amber-300' : theme.text} font-semibold`}>{Math.round(progress)}%</span>
           </div>
-          <div className={`w-full ${theme.progressBg} rounded-full h-3 shadow-inner overflow-hidden`}>
-            <div 
-              className={`${theme.progressFill} h-full rounded-full transition-all duration-500 ease-out relative overflow-hidden`}
-              style={{ width: `${progress}%` }}
-            >
-              {/* Animated shine effect */}
-              <div className="absolute inset-0 bg-linear-to-r from-transparent via-white/20 to-transparent animate-shine"></div>
-              {/* Pulsing effect for high accuracy */}
-              {currentAccuracy >= 95 && (
-                <div className="absolute inset-0 bg-white/25 animate-pulse"></div>
-              )}
+          {isChristmas ? (
+            <ChristmasRibbonBar progress={progress} />
+          ) : (
+            <div className={`w-full ${theme.progressBg} rounded-full h-3 shadow-inner overflow-hidden`}>
+              <div 
+                className={`${theme.progressFill} h-full rounded-full transition-all duration-500 ease-out relative overflow-hidden`}
+                style={{ width: `${progress}%` }}
+              >
+                {/* Animated shine effect */}
+                <div className="absolute inset-0 bg-linear-to-r from-transparent via-white/20 to-transparent animate-shine"></div>
+                {/* Pulsing effect for high accuracy */}
+                {currentAccuracy >= 95 && (
+                  <div className="absolute inset-0 bg-white/25 animate-pulse"></div>
+                )}
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </div>
 
@@ -1042,7 +1052,7 @@ const TypingComponent = ({
           onCut={(e) => e.preventDefault()}
           onContextMenu={(e) => e.preventDefault()}
           onDragStart={(e) => e.preventDefault()}
-          data-theme={theme.name || 'blue'}
+          data-theme={themeKey || theme.name || 'blue'}
           style={{ 
             minHeight: '200px',
             maxHeight: '200px',
@@ -1053,7 +1063,7 @@ const TypingComponent = ({
             MozUserSelect: 'none',
             msUserSelect: 'none',
             '--letter-correct-color': theme.css?.['--theme-accent'] || '#3b82f6',
-            '--letter-current-bg': theme.mode === 'dark' ? 'rgba(96, 165, 250, 0.2)' : 'rgba(59, 130, 246, 0.15)'
+            '--letter-current-bg': isChristmas ? 'rgba(251, 191, 36, 0.18)' : (theme.mode === 'dark' ? 'rgba(96, 165, 250, 0.2)' : 'rgba(59, 130, 246, 0.15)')
           }}
         >
           {/* Focus Indicator - Theme-aware */}

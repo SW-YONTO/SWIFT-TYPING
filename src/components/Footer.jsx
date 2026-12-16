@@ -4,12 +4,19 @@ import { useTheme } from '../contexts/ThemeContext';
 import { Github, Mail, Instagram, Heart, Code, Gamepad2, Star, Award, ShieldCheck } from 'lucide-react';
 import surajAvatar from '../assets/suraj.jpg';
 import packageJson from '../../package.json';
+import { SantaSleighScene } from '../addons/christmas';
 
 const Footer = () => {
-  const { theme } = useTheme();
+  const { theme, themeKey } = useTheme();
+  const isChristmas = themeKey === 'christmas';
 
   return (
-    <footer className={`${theme.cardBg} border-t ${theme.border} mt-12`}>
+    <footer className={`relative ${theme.cardBg} border-t ${theme.border} mt-12 overflow-hidden`}>
+      {isChristmas && (
+        <div className="border-b border-emerald-800/40 bg-[#07131e]/70 pt-2">
+          <SantaSleighScene />
+        </div>
+      )}
       <div className="max-w-7xl mx-auto px-4 py-12">
         {/* Main Footer Content */}
         <div className="grid lg:grid-cols-3 gap-8 mb-8">

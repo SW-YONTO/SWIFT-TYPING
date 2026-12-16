@@ -6,4 +6,9 @@ export { christmasTheme } from './christmasTheme';
 export { ChristmasOverlay } from './ChristmasOverlay';
 export { ChristmasBanner } from './ChristmasBanner';
 export { ChristmasFairyLights } from './ChristmasFairyLights';
-
+export {
+  HeroPineCorners,
+  SantaSleighScene,
+  ChristmasRibbonBar,
+  ChristmasGiftReveal
+} from './ChristmasScenery';
