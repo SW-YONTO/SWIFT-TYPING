@@ -4,11 +4,29 @@ import { themes } from '../utils/storage';
 
 const ThemeContext = createContext();
 
+const resolveThemeKey = (key) => (
+  key && Object.prototype.hasOwnProperty.call(themes, key) && themes[key]?.css ? key : 'blue'
+);
+
+const safeGetItem = (key) => {
+  try {
+    return typeof localStorage !== 'undefined' ? localStorage.getItem(key) : null;
+  } catch {
+    return null;
+  }
+};
+
+const safeSetItem = (key, value) => {
+  try {
+    if (typeof localStorage !== 'undefined') localStorage.setItem(key, value);
+  } catch {}
+};
+
 export const useTheme = () => {
   const context = useContext(ThemeContext);
   if (!context) {
-    const savedThemeKey = (typeof localStorage !== 'undefined' && localStorage.getItem('typing_app_theme')) || 'blue';
-    const fallbackTheme = themes[savedThemeKey] || themes.blue;
+    const savedThemeKey = resolveThemeKey(safeGetItem('typing_app_theme') || 'blue');
+    const fallbackTheme = themes[savedThemeKey];
     return {
       themeKey: savedThemeKey,
       theme: fallbackTheme,
@@ -27,25 +45,27 @@ export const useTheme = () => {
 export const ThemeProvider = ({ children, theme = 'blue', settings = {} }) => {
   // Initialize from localStorage or props
   const [currentThemeKey, setCurrentThemeKey] = useState(() => {
-    const savedTheme = localStorage.getItem('typing_app_theme');
-    return savedTheme || theme;
+    const savedTheme = safeGetItem('typing_app_theme');
+    return resolveThemeKey(savedTheme || theme);
   });
   const [fontSize, setFontSize] = useState(() => {
-    const savedFontSize = localStorage.getItem('typing_app_fontSize');
-    return savedFontSize || settings.fontSize || 'medium';
+    const savedFontSize = safeGetItem('typing_app_fontSize');
+    return savedFontSize || settings?.fontSize || 'medium';
   });
   const [fontFamily, setFontFamily] = useState(() => {
-    const savedFontFamily = localStorage.getItem('typing_app_fontFamily');
-    return savedFontFamily || settings.fontFamily || 'inter';
+    const savedFontFamily = safeGetItem('typing_app_fontFamily');
+    return savedFontFamily || settings?.fontFamily || 'inter';
   });
 
   // Determine if current theme is dark
-  const isDarkMode = themes[currentThemeKey]?.mode === 'dark';
-  const currentTheme = themes[currentThemeKey] || themes.blue;
+  const safeThemeKey = resolveThemeKey(currentThemeKey);
+  const isDarkMode = themes[safeThemeKey]?.mode === 'dark';
+  const currentTheme = themes[safeThemeKey];
 
   const changeTheme = (newTheme) => {
-    setCurrentThemeKey(newTheme);
-    localStorage.setItem('typing_app_theme', newTheme);
+    const resolved = resolveThemeKey(newTheme);
+    setCurrentThemeKey(resolved);
+    safeSetItem('typing_app_theme', resolved);
   };
 
   const toggleDarkMode = () => {
@@ -58,7 +78,7 @@ export const ThemeProvider = ({ children, theme = 'blue', settings = {} }) => {
         'darkPurple': 'orange',
         'iyami': 'blue'
       };
-      newTheme = lightThemeMap[currentThemeKey] || 'blue';
+      newTheme = lightThemeMap[safeThemeKey] || 'blue';
     } else {
       // Switch to dark equivalent
       const darkThemeMap = {
@@ -66,26 +86,27 @@ export const ThemeProvider = ({ children, theme = 'blue', settings = {} }) => {
         'green': 'darkGreen',
         'orange': 'darkPurple'
       };
-      newTheme = darkThemeMap[currentThemeKey] || 'darkBlue';
+      newTheme = darkThemeMap[safeThemeKey] || 'darkBlue';
     }
     setCurrentThemeKey(newTheme);
-    localStorage.setItem('typing_app_theme', newTheme);
+    safeSetItem('typing_app_theme', newTheme);
   };
 
   const changeFontSize = (size) => {
     setFontSize(size);
-    localStorage.setItem('typing_app_fontSize', size);
+    safeSetItem('typing_app_fontSize', size);
   };
 
   const changeFontFamily = (family) => {
     setFontFamily(family);
-    localStorage.setItem('typing_app_fontFamily', family);
+    safeSetItem('typing_app_fontFamily', family);
   };
 
   useEffect(() => {
     // Apply CSS custom properties to the document root
     const root = document.documentElement;
-    Object.entries(currentTheme.css).forEach(([property, value]) => {
+    const cssVars = currentTheme?.css || {};
+    Object.entries(cssVars).forEach(([property, value]) => {
       root.style.setProperty(property, value);
     });
 
@@ -102,22 +123,22 @@ export const ThemeProvider = ({ children, theme = 'blue', settings = {} }) => {
       body.classList.remove('dark');
     }
     
-    const bgColor = currentTheme.css['--theme-background'];
-    const textColor = currentTheme.css['--theme-text'];
-    body.style.setProperty('background-color', bgColor, 'important');
-    body.style.setProperty('color', textColor, 'important');
+    const bgColor = cssVars['--theme-background'];
+    const textColor = cssVars['--theme-text'];
+    if (bgColor) body.style.setProperty('background-color', bgColor, 'important');
+    if (textColor) body.style.setProperty('color', textColor, 'important');
     
     // Add a data attribute for easy theme detection
-    body.setAttribute('data-theme', currentThemeKey);
+    body.setAttribute('data-theme', safeThemeKey);
     body.setAttribute('data-theme-mode', currentTheme.mode);
     
     return () => {
       // Cleanup
-      Object.keys(currentTheme.css).forEach(property => {
+      Object.keys(cssVars).forEach(property => {
         root.style.removeProperty(property);
       });
     };
-  }, [currentTheme, currentThemeKey, isDarkMode]);
+  }, [currentTheme, safeThemeKey, isDarkMode]);
 
   return (
     <ThemeContext.Provider value={{ 
@@ -126,7 +147,7 @@ export const ThemeProvider = ({ children, theme = 'blue', settings = {} }) => {
         fontSize,
         fontFamily 
       }, 
-      themeKey: currentThemeKey,
+      themeKey: safeThemeKey,
       isDarkMode,
       fontSize,
       fontFamily,

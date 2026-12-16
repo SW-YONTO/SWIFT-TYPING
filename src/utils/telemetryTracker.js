@@ -1,6 +1,6 @@
 import { supabase } from './supabaseClient';
 
-const APP_VERSION = '3.26.11'; // Swift Typing Version
+const APP_VERSION = '3.26.12'; // Swift Typing Version
 
 /**
  * Anonymous persistent device identifier
@@ -113,10 +113,15 @@ class TelemetryTracker {
       }
 
       const progRaw = localStorage.getItem(`typing_app_user_progress_${targetUser.id}`);
-      const prog = progRaw ? JSON.parse(progRaw) : {};
-      const stats = prog.stats || {};
-      const completedLessons = prog.completedLessons || [];
-      const testResults = prog.testResults || [];
+      let prog = {};
+      try {
+        prog = progRaw ? (JSON.parse(progRaw) || {}) : {};
+      } catch (e) {
+        prog = {};
+      }
+      const stats = (prog && typeof prog.stats === 'object' && prog.stats) ? prog.stats : {};
+      const completedLessons = Array.isArray(prog.completedLessons) ? prog.completedLessons : [];
+      const testResults = Array.isArray(prog.testResults) ? prog.testResults : [];
 
       let computedAvgAcc = targetUser.averageAccuracy || 90;
       const nonGameResults = testResults.filter(r => r.type !== 'game');
@@ -222,15 +227,29 @@ class TelemetryTracker {
     try {
       if (!navigator.onLine || !userId) return;
       const cleanUser = (username || '').toLowerCase().trim();
+      const safeId = String(userId).replace(/["\\]/g, '');
+      const safeName = (cleanUser || username || '').replace(/["\\]/g, '');
+      const filter = safeName
+        ? `user_id.eq."${safeId}",username.ilike."${safeName}"`
+        : `user_id.eq."${safeId}"`;
+
       const { data } = await supabase
         .from('user_telemetry')
         .select('*')
-        .or(`user_id.eq.${userId},username.ilike.${cleanUser || username}`)
+        .or(filter)
         .order('updated_at', { ascending: false })
-        .limit(1);
+        .limit(10);
 
       if (data && data.length > 0) {
-        const cloudRecord = data[0];
+        // Avoid letting a freshly created empty row from this device shadow another device's progress
+        const top = data[0];
+        const isOwnEmptyRow =
+          top.device_id === this.deviceId &&
+          (!Array.isArray(top.completed_lessons) || top.completed_lessons.length === 0) &&
+          !top.total_tests;
+        const cloudRecord = isOwnEmptyRow
+          ? (data.find(r => (Array.isArray(r.completed_lessons) && r.completed_lessons.length > 0) || (r.total_tests || 0) > 0) || top)
+          : top;
         this.applyCloudProgressToLocal(userId, cloudRecord, onCloudUpdate);
       }
     } catch (e) {}
@@ -241,24 +260,45 @@ class TelemetryTracker {
 
     try {
       const progKey = `typing_app_user_progress_${userId}`;
-      const localRaw = localStorage.getItem(progKey);
-      const localProg = localRaw ? JSON.parse(localRaw) : { completedLessons: [], stats: {} };
+      const defaultProg = {
+        completedLessons: [],
+        testResults: [],
+        settings: { theme: 'blue', timeLimit: 60, wordLimit: 50, showVirtualHand: false },
+        stats: { totalTests: 0, totalTime: 0, totalCharacters: 0, bestWPM: 0, bestAccuracy: 0 }
+      };
 
-      const remoteLessons = cloudRecord.completed_lessons || [];
-      const localLessons = localProg.completedLessons || [];
+      let parsedLocal = null;
+      try {
+        const localRaw = localStorage.getItem(progKey);
+        parsedLocal = localRaw ? JSON.parse(localRaw) : null;
+      } catch (e) {
+        parsedLocal = null;
+      }
+
+      const validLocal = parsedLocal && typeof parsedLocal === 'object' && !Array.isArray(parsedLocal) ? parsedLocal : {};
+      const localProg = {
+        ...validLocal,
+        completedLessons: Array.isArray(validLocal.completedLessons) ? validLocal.completedLessons : [],
+        testResults: Array.isArray(validLocal.testResults) ? validLocal.testResults : [],
+        settings: {
+          ...defaultProg.settings,
+          ...(validLocal.settings && typeof validLocal.settings === 'object' ? validLocal.settings : {})
+        },
+        stats: {
+          ...defaultProg.stats,
+          ...(validLocal.stats && typeof validLocal.stats === 'object' ? validLocal.stats : {})
+        }
+      };
+
+      const remoteLessons = Array.isArray(cloudRecord.completed_lessons) ? cloudRecord.completed_lessons.filter(Boolean) : [];
+      const localLessons = localProg.completedLessons;
 
       // If admin explicitly reset all progress (lessons_completed_count is 0 and total_tests is 0 in cloud)
-      if (cloudRecord.lessons_completed_count === 0 && Array.isArray(remoteLessons) && remoteLessons.length === 0 && (cloudRecord.total_tests === 0 || cloudRecord.total_time_seconds === 0) && localLessons.length > 0) {
+      if (cloudRecord.lessons_completed_count === 0 && remoteLessons.length === 0 && (cloudRecord.total_tests === 0 || cloudRecord.total_time_seconds === 0) && localLessons.length > 0) {
         console.log('🔄 [CLIENT DETECTED ADMIN RESET]: Resetting local progress to match cloud reset');
         localProg.completedLessons = [];
         localProg.testResults = [];
-        if (localProg.stats) {
-          localProg.stats.totalTests = 0;
-          localProg.stats.totalTime = 0;
-          localProg.stats.totalCharacters = 0;
-          localProg.stats.bestWPM = 0;
-          localProg.stats.bestAccuracy = 0;
-        }
+        localProg.stats = { ...defaultProg.stats };
         localStorage.setItem(progKey, JSON.stringify(localProg));
         if (typeof onCloudUpdate === 'function') {
           onCloudUpdate(cloudRecord, 0);
@@ -272,13 +312,13 @@ class TelemetryTracker {
 
       // Add all local lessons first
       localLessons.forEach(l => {
-        const id = typeof l === 'string' ? l : l.lessonId;
+        const id = typeof l === 'string' ? l : l?.lessonId;
         if (id) mergedMap.set(id, l);
       });
 
       // Merge remote lessons — only overwrite if remote has better data or local doesn't have it
       remoteLessons.forEach(l => {
-        const id = typeof l === 'string' ? l : l.lessonId;
+        const id = typeof l === 'string' ? l : l?.lessonId;
         if (!id) return;
         const existing = mergedMap.get(id);
         if (!existing) {
@@ -297,23 +337,54 @@ class TelemetryTracker {
       const mergedLessons = Array.from(mergedMap.values());
 
       // Check if the merge actually changed anything
-      const localIds = new Set(localLessons.map(l => typeof l === 'string' ? l : l.lessonId).filter(Boolean));
-      const mergedIds = new Set(mergedLessons.map(l => typeof l === 'string' ? l : l.lessonId).filter(Boolean));
+      const localIds = new Set(localLessons.map(l => typeof l === 'string' ? l : l?.lessonId).filter(Boolean));
+      const mergedIds = new Set(mergedLessons.map(l => typeof l === 'string' ? l : l?.lessonId).filter(Boolean));
       const newlyAddedIds = [...mergedIds].filter(id => !localIds.has(id));
       const hasNewLessons = newlyAddedIds.length > 0;
 
-      if (hasNewLessons) {
-        localProg.completedLessons = mergedLessons;
-        if (!localProg.stats) localProg.stats = {};
-        if (cloudRecord.best_wpm) localProg.stats.bestWPM = Math.max(localProg.stats?.bestWPM || 0, cloudRecord.best_wpm);
-        if (cloudRecord.total_time_seconds) localProg.stats.totalTime = Math.max(localProg.stats?.totalTime || 0, cloudRecord.total_time_seconds);
+      const nextBestWpm = Math.max(Number(localProg.stats.bestWPM) || 0, Number(cloudRecord.best_wpm) || 0);
+      const nextTotalTime = Math.max(Number(localProg.stats.totalTime) || 0, Number(cloudRecord.total_time_seconds) || 0);
+      const nextTotalTests = Math.max(Number(localProg.stats.totalTests) || 0, Number(cloudRecord.total_tests) || 0);
+      const nextBestAcc = Math.max(Number(localProg.stats.bestAccuracy) || 0, Number(cloudRecord.average_accuracy) || 0);
+
+      const statsChanged =
+        nextBestWpm !== (Number(localProg.stats.bestWPM) || 0) ||
+        nextTotalTime !== (Number(localProg.stats.totalTime) || 0) ||
+        nextTotalTests !== (Number(localProg.stats.totalTests) || 0) ||
+        nextBestAcc !== (Number(localProg.stats.bestAccuracy) || 0);
+
+      if (hasNewLessons || statsChanged || !parsedLocal) {
+        if (hasNewLessons) {
+          localProg.completedLessons = mergedLessons;
+        }
+        localProg.stats.bestWPM = nextBestWpm;
+        localProg.stats.totalTime = nextTotalTime;
+        localProg.stats.totalTests = nextTotalTests;
+        localProg.stats.bestAccuracy = nextBestAcc;
 
         localStorage.setItem(progKey, JSON.stringify(localProg));
 
-        console.log('🎉 [CLIENT LOCAL PROGRESS MERGED FROM CLOUD]: Total lessons after merge =', mergedLessons.length, '(local had', localIds.size, ', remote had', remoteLessons.length, ', new:', newlyAddedIds, ')');
+        // Keep user summary in sync for newly created second-device accounts
+        try {
+          const users = JSON.parse(localStorage.getItem('typing_app_users') || '[]');
+          const uIdx = Array.isArray(users) ? users.findIndex(u => u && u.id === userId) : -1;
+          if (uIdx !== -1) {
+            const u = users[uIdx];
+            const syncedTests = Math.max(Number(u.totalTests) || 0, nextTotalTests);
+            const syncedWpm = u.averageWPM || Number(cloudRecord.average_wpm) || 0;
+            const syncedAcc = u.averageAccuracy || Number(cloudRecord.average_accuracy) || 0;
+            if (u.totalTests !== syncedTests || u.averageWPM !== syncedWpm || u.averageAccuracy !== syncedAcc) {
+              users[uIdx] = { ...u, totalTests: syncedTests, averageWPM: syncedWpm, averageAccuracy: syncedAcc };
+              localStorage.setItem('typing_app_users', JSON.stringify(users));
+            }
+          }
+        } catch (e) {}
 
-        if (typeof onCloudUpdate === 'function') {
-          onCloudUpdate(cloudRecord, mergedLessons.length, newlyAddedIds);
+        if (hasNewLessons) {
+          console.log('🎉 [CLIENT LOCAL PROGRESS MERGED FROM CLOUD]: Total lessons after merge =', mergedLessons.length, '(local had', localIds.size, ', remote had', remoteLessons.length, ', new:', newlyAddedIds, ')');
+          if (typeof onCloudUpdate === 'function') {
+            onCloudUpdate(cloudRecord, mergedLessons.length, newlyAddedIds);
+          }
         }
       }
     } catch (e) {

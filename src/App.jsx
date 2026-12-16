@@ -15,7 +15,7 @@ import { supabase } from './utils/supabaseClient';
 
 import { extractPromoCodeFromUrl } from './utils/promoCodes';
 import { typingLessons } from './data/lessons';
-import { ENABLE_DIWALI, DiwaliOverlay, DiwaliBanner } from './addons/diwali';
+import { ENABLE_CHRISTMAS, ChristmasOverlay, ChristmasBanner } from './addons/christmas';
 
 // Lazy-loaded page components for code splitting
 const TypingLessons = React.lazy(() => import('./pages/TypingLessons'));
@@ -46,6 +46,13 @@ const PageLoader = () => {
   );
 };
 
+const DEFAULT_USER_SETTINGS = {
+  theme: 'blue',
+  timeLimit: 60,
+  wordLimit: 50,
+  showVirtualHand: false
+};
+
 function App() {
   const [currentUser, setCurrentUser] = useState(null);
   const [currentPage, setCurrentPage] = useState('lessons');
@@ -55,11 +62,7 @@ function App() {
   const [banReason, setBanReason] = useState(() => {
     return localStorage.getItem('swift_ban_reason') || 'No reason specified.';
   });
-  const [userSettings, setUserSettings] = useState({
-    timeLimit: 60,
-    wordLimit: 50,
-    showVirtualHand: false
-  });
+  const [userSettings, setUserSettings] = useState(DEFAULT_USER_SETTINGS);
 
   const [toastNotif, setToastNotif] = useState(null);
   const isBannedRef = React.useRef(isBanned);
@@ -256,7 +259,8 @@ function App() {
             `Administrator unlocked ${newlyAddedIds?.length || lessonsCount} lessons! (${lessonsCount}/83 completed)`
           );
         }
-        setCurrentUser(prev => ({ ...prev }));
+        loadUserSettings(currentUser.id);
+        setCurrentUser(prev => (prev ? { ...prev } : prev));
       }
     );
 
@@ -283,7 +287,7 @@ function App() {
 
   const loadUserSettings = (userId) => {
     const progress = progressManager.getUserProgress(userId);
-    setUserSettings(progress.settings);
+    setUserSettings({ ...DEFAULT_USER_SETTINGS, ...(progress?.settings || {}) });
   };
 
   const handleUserSelect = async (user) => {
@@ -375,15 +379,15 @@ function App() {
       <ErrorBoundary>
         <Router>
           <div className="min-h-screen transition-colors duration-300">
-            {ENABLE_DIWALI && <DiwaliBanner currentUser={currentUser} />}
-            {ENABLE_DIWALI && <DiwaliOverlay />}
+            {ENABLE_CHRISTMAS && <ChristmasBanner currentUser={currentUser} onThemeChange={handleThemeChange} />}
+            {ENABLE_CHRISTMAS && <ChristmasOverlay />}
             <Navigation
               currentPage={currentPage}
               onPageChange={setCurrentPage}
               currentUser={currentUser}
               onLogout={handleLogout}
               onThemeChange={handleThemeChange}
-              currentTheme={userSettings.theme}
+              currentTheme={userSettings?.theme || 'blue'}
             />
 
             <main className="min-h-screen pt-4">

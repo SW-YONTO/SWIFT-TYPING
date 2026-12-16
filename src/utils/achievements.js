@@ -279,22 +279,29 @@ class AchievementManager {
 
   // Get user's achievement data
   getUserAchievements(userId) {
+    const defaults = {
+      unlockedAchievements: [],
+      totalXP: 0,
+      level: 1,
+      newAchievements: [] // Recently unlocked, not yet viewed
+    };
+    if (!userId) return defaults;
     try {
       const data = localStorage.getItem(`typing_app_achievements_${userId}`);
-      return data ? JSON.parse(data) : {
-        unlockedAchievements: [],
-        totalXP: 0,
-        level: 1,
-        newAchievements: [] // Recently unlocked, not yet viewed
+      if (!data) return defaults;
+      const parsed = JSON.parse(data);
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return defaults;
+      return {
+        ...defaults,
+        ...parsed,
+        unlockedAchievements: Array.isArray(parsed.unlockedAchievements) ? parsed.unlockedAchievements : [],
+        totalXP: Number(parsed.totalXP) || 0,
+        level: Number(parsed.level) || 1,
+        newAchievements: Array.isArray(parsed.newAchievements) ? parsed.newAchievements : []
       };
     } catch (e) {
       console.error('Failed to load achievements:', e);
-      return {
-        unlockedAchievements: [],
-        totalXP: 0,
-        level: 1,
-        newAchievements: []
-      };
+      return defaults;
     }
   }
 

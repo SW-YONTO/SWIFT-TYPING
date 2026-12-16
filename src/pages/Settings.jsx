@@ -51,18 +51,19 @@ import packageJson from '../../package.json';
 // Available avatars (14 default avatars)
 const AVATARS = Array.from({ length: 14 }, (_, i) => `avatar${i + 1}.png`);
 
-const Settings = ({ currentUser, settings, onSettingsChange, onUserUpdate }) => {
+const Settings = ({ currentUser, settings = {}, onSettingsChange, onUserUpdate }) => {
+  const safeSettings = settings && typeof settings === 'object' ? settings : {};
   const [localSettings, setLocalSettings] = useState({
-    ...settings,
-    fontSize: settings.fontSize || 'medium',
-    fontFamily: settings.fontFamily || 'inter',
-    practiceMode: settings.practiceMode || 'time',
-    timeLimit: settings.timeLimit || 60,
-    wordLimit: settings.wordLimit || 50,
-    showVirtualHand: settings.showVirtualHand === true, // Strict boolean check
-    handPositionHeight: settings.handPositionHeight || '100%',
-    handPositionBottom: settings.handPositionBottom || '35%',
-    handPositionLeft: settings.handPositionLeft || '56%',
+    ...safeSettings,
+    fontSize: safeSettings.fontSize || 'medium',
+    fontFamily: safeSettings.fontFamily || 'inter',
+    practiceMode: safeSettings.practiceMode || 'time',
+    timeLimit: safeSettings.timeLimit || 60,
+    wordLimit: safeSettings.wordLimit || 50,
+    showVirtualHand: safeSettings.showVirtualHand === true, // Strict boolean check
+    handPositionHeight: safeSettings.handPositionHeight || '100%',
+    handPositionBottom: safeSettings.handPositionBottom || '35%',
+    handPositionLeft: safeSettings.handPositionLeft || '56%',
     userName: currentUser?.username || ''
   });
   const [saved, setSaved] = useState(false);
@@ -160,9 +161,9 @@ const Settings = ({ currentUser, settings, onSettingsChange, onUserUpdate }) => 
         const res = await fetch('https://api.github.com/repos/SW-YONTO/SWIFT-TYPING/releases/latest');
         if (res.ok) {
           const data = await res.json();
-          const latestVersion = data.tag_name ? data.tag_name.replace(/^v/, '') : '3.26.11';
+          const latestVersion = data.tag_name ? data.tag_name.replace(/^v/, '') : '3.26.12';
           const p1 = latestVersion.split('.').map(Number);
-          const p2 = '3.26.11'.split('.').map(Number);
+          const p2 = '3.26.12'.split('.').map(Number);
           let isNewer = false;
           for (let i = 0; i < 3; i++) {
             if ((p1[i] || 0) > (p2[i] || 0)) { isNewer = true; break; }
@@ -324,18 +325,19 @@ const Settings = ({ currentUser, settings, onSettingsChange, onUserUpdate }) => 
   } = useTheme();
 
   useEffect(() => {
+    const cur = settings && typeof settings === 'object' ? settings : {};
     setLocalSettings({
-      ...settings,
+      ...cur,
       theme: themeKey,
       fontSize: fontSize,
       fontFamily: fontFamily,
-      practiceMode: settings.practiceMode || 'time',
-      timeLimit: settings.timeLimit || 60,
-      wordLimit: settings.wordLimit || 50,
-      showVirtualHand: settings.showVirtualHand === true, // Strict boolean check
-      handPositionHeight: settings.handPositionHeight || '100%',
-      handPositionBottom: settings.handPositionBottom || '35%',
-      handPositionLeft: settings.handPositionLeft || '56%',
+      practiceMode: cur.practiceMode || 'time',
+      timeLimit: cur.timeLimit || 60,
+      wordLimit: cur.wordLimit || 50,
+      showVirtualHand: cur.showVirtualHand === true, // Strict boolean check
+      handPositionHeight: cur.handPositionHeight || '100%',
+      handPositionBottom: cur.handPositionBottom || '35%',
+      handPositionLeft: cur.handPositionLeft || '56%',
       userName: currentUser?.username || ''
     });
   }, [settings, themeKey, fontSize, fontFamily, currentUser]);
@@ -403,13 +405,17 @@ const Settings = ({ currentUser, settings, onSettingsChange, onUserUpdate }) => 
   };
 
   const handleSave = () => {
-    progressManager.updateSettings(currentUser.id, localSettings);
-    onSettingsChange(localSettings);
+    if (currentUser?.id) {
+      progressManager.updateSettings(currentUser.id, localSettings);
+    }
+    if (onSettingsChange) {
+      onSettingsChange(localSettings);
+    }
     setSaved(true);
     setTimeout(() => setSaved(false), 3000);
   };
 
-  const userProgress = progressManager.getUserProgress(currentUser.id);
+  const userProgress = progressManager.getUserProgress(currentUser?.id);
 
   const fontSizeOptions = [
     { value: 'small', label: 'Small (20px)', preview: 'text-sm' },
@@ -647,22 +653,40 @@ const Settings = ({ currentUser, settings, onSettingsChange, onUserUpdate }) => 
                       <Sun className="w-4 h-4 text-amber-500" /> Light Themes
                     </h3>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                      {Object.entries(themes).filter(([, themeData]) => themeData.mode === 'light').map(([key, themeData]) => (
-                        <div
-                          key={key}
-                          className={`p-3 rounded-lg border-2 cursor-pointer transition-all hover:scale-105 ${
-                            themeKey === key
-                              ? `${theme.primary} border-transparent shadow-lg text-white`
-                              : `${theme.inputBg} ${theme.border} hover:${theme.border} ${theme.text}`
-                          }`}
-                          onClick={() => handleSettingChange('theme', key)}
-                        >
-                          <div className={`w-full h-6 rounded-md mb-2 ${themeData.primary} shadow-sm`}></div>
-                          <div className="text-center">
-                            <div className="text-xs font-medium">{themeData.name}</div>
+                      {Object.entries(themes).filter(([, themeData]) => themeData.mode === 'light').map(([key, themeData]) => {
+                        const isChristmas = key === 'christmas';
+                        const isSelected = themeKey === key;
+                        return (
+                          <div
+                            key={key}
+                            className={`relative p-3 rounded-xl border-2 cursor-pointer transition-all duration-300 hover:scale-105 ${
+                              isSelected
+                                ? isChristmas
+                                  ? 'bg-gradient-to-br from-red-50 to-emerald-50 border-red-500 shadow-[0_0_18px_rgba(220,38,38,0.28)] text-slate-900 ring-2 ring-emerald-500/50'
+                                  : `${theme.primary} border-transparent shadow-lg text-white`
+                                : isChristmas
+                                  ? 'bg-white border-red-300/80 hover:border-red-400 shadow-[0_0_10px_rgba(220,38,38,0.12)] text-slate-900'
+                                  : `${theme.inputBg} ${theme.border} hover:${theme.border} ${theme.text}`
+                            }`}
+                            onClick={() => handleSettingChange('theme', key)}
+                          >
+                            {isChristmas && (
+                              <span className="absolute -top-2.5 right-2 px-2 py-0.5 rounded-full bg-gradient-to-r from-red-600 to-emerald-600 text-white font-black text-[9px] shadow-sm tracking-wider uppercase">
+                                Festive ❄️
+                              </span>
+                            )}
+                            <div className={`w-full h-6 rounded-md mb-2 shadow-sm ${
+                              isChristmas ? 'bg-gradient-to-r from-red-600 via-emerald-600 to-sky-400' : themeData.primary
+                            }`}></div>
+                            <div className="text-center">
+                              <div className="text-xs font-semibold flex items-center justify-center gap-1">
+                                {isChristmas && <span>🎄</span>}
+                                <span>{themeData.name}</span>
+                              </div>
+                            </div>
                           </div>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   </div>
 
@@ -673,33 +697,20 @@ const Settings = ({ currentUser, settings, onSettingsChange, onUserUpdate }) => 
                     </h3>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                       {Object.entries(themes).filter(([, themeData]) => themeData.mode === 'dark').map(([key, themeData]) => {
-                        const isDiwali = key === 'diwali';
                         const isSelected = themeKey === key;
                         return (
                           <div
                             key={key}
                             className={`relative p-3 rounded-xl border-2 cursor-pointer transition-all duration-300 hover:scale-105 ${
                               isSelected
-                                ? isDiwali
-                                  ? 'bg-gradient-to-br from-amber-950/70 to-[#191124] border-amber-400 shadow-[0_0_22px_rgba(245,158,11,0.45)] text-amber-200 ring-2 ring-amber-400/60'
-                                  : `${theme.primary} border-transparent shadow-lg text-white`
-                                : isDiwali
-                                  ? 'bg-[#191124] border-amber-500/60 hover:border-amber-400 shadow-[0_0_12px_rgba(245,158,11,0.2)] text-[#fef3c7]'
-                                  : `${theme.inputBg} ${theme.border} hover:${theme.border} ${theme.text}`
+                                ? `${theme.primary} border-transparent shadow-lg text-white`
+                                : `${theme.inputBg} ${theme.border} hover:${theme.border} ${theme.text}`
                             }`}
                             onClick={() => handleSettingChange('theme', key)}
                           >
-                            {isDiwali && (
-                              <span className="absolute -top-2.5 right-2 px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 text-black font-black text-[9px] shadow-sm tracking-wider uppercase">
-                                Festive ✨
-                              </span>
-                            )}
-                            <div className={`w-full h-6 rounded-md mb-2 shadow-sm ${
-                              isDiwali ? 'bg-gradient-to-r from-amber-500 via-orange-500 to-amber-400' : themeData.primary
-                            }`}></div>
+                            <div className={`w-full h-6 rounded-md mb-2 shadow-sm ${themeData.primary}`}></div>
                             <div className="text-center">
                               <div className="text-xs font-semibold flex items-center justify-center gap-1">
-                                {isDiwali && <span>🪔</span>}
                                 <span>{themeData.name}</span>
                               </div>
                             </div>
@@ -1297,18 +1308,18 @@ const Settings = ({ currentUser, settings, onSettingsChange, onUserUpdate }) => 
 
                       <div className="flex justify-between items-center py-2">
                         <span className={`${theme.textSecondary} text-sm`}>Best WPM</span>
-                        <span className="font-bold text-blue-600 text-lg">{userProgress.stats.bestWPM}</span>
+                        <span className="font-bold text-blue-600 text-lg">{userProgress?.stats?.bestWPM || 0}</span>
                       </div>
 
                       <div className="flex justify-between items-center py-2">
                         <span className={`${theme.textSecondary} text-sm`}>Lessons Completed</span>
-                        <span className="font-bold text-purple-600 text-lg">{userProgress.completedLessons.length}</span>
+                        <span className="font-bold text-purple-600 text-lg">{(userProgress?.completedLessons || []).length}</span>
                       </div>
 
                       <div className="flex justify-between items-center py-2">
                         <span className={`${theme.textSecondary} text-sm`}>Total Time</span>
                         <span className="font-bold text-orange-600 text-lg">
-                          {Math.round(userProgress.stats.totalTime / 60)} min
+                          {Math.round((userProgress?.stats?.totalTime || 0) / 60)} min
                         </span>
                       </div>
                     </>
@@ -1322,7 +1333,7 @@ const Settings = ({ currentUser, settings, onSettingsChange, onUserUpdate }) => 
               <h2 className={`text-xl font-semibold ${theme.text} mb-6`}>Recent Activity</h2>
               
               <div className="space-y-3">
-                {userProgress.testResults.slice(-5).reverse().map((result, index) => {
+                {(userProgress?.testResults || []).slice(-5).reverse().map((result, index) => {
                   let displayTitle = (result.testTitle || result.content || 'Typing Practice').trim();
                   displayTitle = displayTitle.replace(/^(Adaptive Flow:\s*|Weak Key Drill:\s*)/i, '');
                   if (displayTitle.length > 26) {
@@ -1340,7 +1351,7 @@ const Settings = ({ currentUser, settings, onSettingsChange, onUserUpdate }) => 
                             {displayTitle}
                           </div>
                           <div className={`text-[11px] ${theme.textSecondary} mt-0.5`}>
-                            {new Date(result.completedAt).toLocaleDateString()}
+                            {result.completedAt ? new Date(result.completedAt).toLocaleDateString() : '—'}
                           </div>
                         </div>
                         <div className="text-right shrink-0 whitespace-nowrap min-w-[70px]">
@@ -1369,7 +1380,7 @@ const Settings = ({ currentUser, settings, onSettingsChange, onUserUpdate }) => 
                   );
                 })}
                 
-                {userProgress.testResults.length === 0 && (
+                {(userProgress?.testResults || []).length === 0 && (
                   <div className={`text-center ${theme.textSecondary} py-8`}>
                     <Monitor className="w-12 h-12 mx-auto mb-3 opacity-50" />
                     <p>No recent activity</p>
@@ -1403,21 +1414,21 @@ const Settings = ({ currentUser, settings, onSettingsChange, onUserUpdate }) => 
                   const userData = achievementManager.getUserAchievements(currentUser?.id);
                   const allAchievements = achievementManager.getAllAchievements(currentUser?.id);
                   const unlockedCount = allAchievements.filter(a => a.unlocked).length;
-                  const xpProgress = achievementManager.getXPProgress(userData.totalXP);
+                  const xpProgress = achievementManager.getXPProgress(userData?.totalXP || 0);
                   
                   return (
                     <>
                       <div className="flex justify-between items-center py-2">
                         <span className={`${theme.textSecondary} text-sm`}>Level</span>
                         <span className={`font-bold ${theme.mode === 'dark' ? 'text-purple-400' : 'text-purple-600'} text-lg`}>
-                          {userData.level}
+                          {userData?.level || 1}
                         </span>
                       </div>
                       
                       <div className="flex justify-between items-center py-2">
                         <span className={`${theme.textSecondary} text-sm`}>Total XP</span>
                         <span className={`font-bold ${theme.mode === 'dark' ? 'text-yellow-400' : 'text-yellow-600'} text-lg`}>
-                          {userData.totalXP.toLocaleString()}
+                          {(userData?.totalXP || 0).toLocaleString()}
                         </span>
                       </div>
                       
@@ -1721,7 +1732,7 @@ const Settings = ({ currentUser, settings, onSettingsChange, onUserUpdate }) => 
       {/* Analytics Calendar Modal */}
       {showAnalytics && (
         <AnalyticsCalendar 
-          testResults={userProgress.testResults} 
+          testResults={userProgress?.testResults || []}
           onClose={() => setShowAnalytics(false)} 
         />
       )}

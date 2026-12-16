@@ -1,5 +1,5 @@
 import { telemetry } from './telemetryTracker';
-import { diwaliTheme, ENABLE_DIWALI } from '../addons/diwali';
+import { christmasTheme, ENABLE_CHRISTMAS } from '../addons/christmas';
 
 // Local storage utilities for multi-user support
 export const STORAGE_KEYS = {
@@ -104,14 +104,18 @@ export const userManager = {
 
   // Set current user
   setCurrentUser: (userId) => {
-    localStorage.setItem(STORAGE_KEYS.CURRENT_USER, userId);
+    if (!userId) {
+      safeStorage.removeItem(STORAGE_KEYS.CURRENT_USER);
+      return;
+    }
+    safeStorage.setItem(STORAGE_KEYS.CURRENT_USER, userId);
   },
 
   // Get current user
   getCurrentUser: () => {
-    const userId = localStorage.getItem(STORAGE_KEYS.CURRENT_USER);
-    if (!userId) return null;
-    
+    const userId = safeStorage.getItem(STORAGE_KEYS.CURRENT_USER);
+    if (!userId || userId === 'null' || userId === 'undefined') return null;
+
     const users = userManager.getUsers();
     return users.find(user => user.id === userId) || null;
   },
@@ -145,31 +149,56 @@ export const userManager = {
   }
 };
 
+const createDefaultProgress = () => ({
+  completedLessons: [],
+  testResults: [],
+  settings: {
+    theme: 'blue',
+    timeLimit: 60,
+    wordLimit: 50,
+    showVirtualHand: false
+  },
+  stats: {
+    totalTests: 0,
+    totalTime: 0,
+    totalCharacters: 0,
+    bestWPM: 0,
+    bestAccuracy: 0
+  }
+});
+
 export const progressManager = {
-  // Get user progress
+  // Get user progress (always normalized so missing/corrupted fields never crash callers)
   getUserProgress: (userId) => {
-    const progress = localStorage.getItem(`${STORAGE_KEYS.USER_PROGRESS}_${userId}`);
-    return progress ? JSON.parse(progress) : {
-      completedLessons: [],
-      testResults: [],
-      settings: {
-        theme: 'blue',
-        timeLimit: 60,
-        wordLimit: 50,
-        showVirtualHand: false
-      },
-      stats: {
-        totalTests: 0,
-        totalTime: 0,
-        totalCharacters: 0,
-        bestWPM: 0,
-        bestAccuracy: 0
-      }
-    };
+    const defaults = createDefaultProgress();
+    if (!userId) return defaults;
+    try {
+      const raw = safeStorage.getItem(`${STORAGE_KEYS.USER_PROGRESS}_${userId}`);
+      if (!raw) return defaults;
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return defaults;
+      return {
+        ...parsed,
+        completedLessons: Array.isArray(parsed.completedLessons) ? parsed.completedLessons : [],
+        testResults: Array.isArray(parsed.testResults) ? parsed.testResults : [],
+        settings: {
+          ...defaults.settings,
+          ...(parsed.settings && typeof parsed.settings === 'object' ? parsed.settings : {})
+        },
+        stats: {
+          ...defaults.stats,
+          ...(parsed.stats && typeof parsed.stats === 'object' ? parsed.stats : {})
+        }
+      };
+    } catch (error) {
+      console.warn('Failed to parse user progress, using defaults:', error);
+      return defaults;
+    }
   },
 
   // Save user progress
   saveUserProgress: (userId, progress) => {
+    if (!userId || !progress) return;
     try {
       const users = userManager.getUsers();
       const u = users.find(usr => usr.id === userId);
@@ -178,9 +207,9 @@ export const progressManager = {
         progress.username = u.username;
       }
     } catch (e) {}
-    localStorage.setItem(`${STORAGE_KEYS.USER_PROGRESS}_${userId}`, JSON.stringify(progress));
+    safeStorage.setItem(`${STORAGE_KEYS.USER_PROGRESS}_${userId}`, JSON.stringify(progress));
     try {
-      const activeUserId = localStorage.getItem('typing_app_current_user');
+      const activeUserId = safeStorage.getItem('typing_app_current_user');
       if (activeUserId && activeUserId === userId) {
         telemetry.syncUserProgress(userId);
       }
@@ -967,7 +996,7 @@ export const themes = {
       '--radius': '0.625rem'
     }
   },
-  ...(ENABLE_DIWALI ? { diwali: diwaliTheme } : {})
+  ...(ENABLE_CHRISTMAS ? { christmas: christmasTheme } : {})
 };
 
 // Daily Streak Manager
@@ -975,13 +1004,29 @@ export const streakManager = {
   STREAK_KEY: 'typing_app_streak',
   
   getStreakData: (userId) => {
-    const data = localStorage.getItem(`${streakManager.STREAK_KEY}_${userId}`);
-    return data ? JSON.parse(data) : {
+    const defaults = {
       currentStreak: 0,
       longestStreak: 0,
       lastPracticeDate: null,
       practiceHistory: [] // Array of dates with practice
     };
+    if (!userId) return defaults;
+    try {
+      const data = safeStorage.getItem(`${streakManager.STREAK_KEY}_${userId}`);
+      if (!data) return defaults;
+      const parsed = JSON.parse(data);
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return defaults;
+      return {
+        ...defaults,
+        ...parsed,
+        currentStreak: Number(parsed.currentStreak) || 0,
+        longestStreak: Number(parsed.longestStreak) || 0,
+        practiceHistory: Array.isArray(parsed.practiceHistory) ? parsed.practiceHistory : []
+      };
+    } catch (error) {
+      console.warn('Failed to parse streak data, using defaults:', error);
+      return defaults;
+    }
   },
   
   saveStreakData: (userId, data) => {
@@ -1131,6 +1176,10 @@ export const dataManager = {
 
         const mergedProg = {
           ...importedProg,
+          settings: {
+            ...existingProg.settings,
+            ...(importedProg.settings && typeof importedProg.settings === 'object' ? importedProg.settings : {})
+          },
           completedLessons: Array.from(lessonMap.values()),
           testResults: Array.from(testMap.values()).sort((a, b) => new Date(a.completedAt || 0) - new Date(b.completedAt || 0)),
           stats: {
